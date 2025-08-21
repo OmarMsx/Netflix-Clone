@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Détails du Film</title>
+  <script src="navbar.js" defer></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+    
+    .back-button {
+      background-color: #6c757d;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    
+    .film-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      background-color: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+    
+    .film-poster {
+      flex: 1;
+      min-width: 300px;
+    }
+    
+    .film-poster img {
+      width: 100%;
+      border-radius: 8px;
+    }
+    
+    .film-details {
+      flex: 2;
+      min-width: 300px;
+    }
+    
+    .film-details h1 {
+      margin-top: 0;
+      color: #333;
+    }
+    
+    .trailer-container {
+      margin-top: 30px;
+      width: 100%;
+    }
+    
+    .trailer-container iframe {
+      width: 100%;
+      height: 500px;
+      border: none;
+      border-radius: 8px;
+    }
+    
+    .btn-louer {
+      background-color: #007bff;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 20px;
+      font-size: 16px;
+      transition: background-color 0.3s;
+    }
+    
+    .btn-louer:hover {
+      background-color: #0069d9;
+    }
+    
+    .btn-louer:disabled {
+      background-color: #6c757d;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <button class="back-button" onclick="window.history.back()">← Retour</button>
+  
+  <div id="film-details-container" class="film-container">
+    <!-- Les détails du film seront injectés ici par JavaScript -->
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const filmId = urlParams.get('id');
+    
+    fetch(`http://localhost:3000/api/films/${filmId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.data) {
+                const film = data.data;
+                
+                // Mise à jour de l'interface
+                document.title = `${film.title} (${film.year})`;
+                
+                const container = document.getElementById('film-details-container');
+                container.innerHTML = `
+                    <div class="film-poster">
+                        <img src="/images/${film.image}" alt="${film.title}">
+                    </div>
+                    <div class="film-details">
+                        <h1>${film.title} (${film.year})</h1>
+                        <p><strong>Genre :</strong> ${film.genre}</p>
+                        <p><strong>Réalisateur :</strong> ${film.director}</p>
+                        <p><strong>Langue :</strong> ${film.details.language}</p>
+                        <p><strong>Pays :</strong> ${film.details.country}</p>
+                        <p><strong>Acteurs :</strong> ${film.details.actors}</p>
+                        <p><strong>Description :</strong></p>
+                        <p>${film.description || 'Aucune description disponible.'}</p>
+                        <button id="btn-louer">Louer ce film</button>
+                    </div>
+                    ${film.trailer ? `
+                    <div class="trailer-container">
+                        <h2>Bande-annonce</h2>
+                        <iframe src="${film.trailer}" frameborder="0" allowfullscreen></iframe>
+                    </div>` : ''}
+                `;
+            } else {
+                throw new Error('Données du film incomplètes');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            document.getElementById('film-details-container').innerHTML = `
+                <div class="error">
+                    <p>Erreur de chargement du film</p>
+                    <a href="films.html">Retour à la liste</a>
+                </div>
+            `;
+        });
+});
+    
+    function louerFilm(filmId, availableCopies) {
+      const userId = localStorage.getItem('userId');
+      const messageElement = document.getElementById('message-location');
+      
+      if (!userId) {
+        alert('Vous devez être connecté pour louer un film');
+        window.location.href = 'login.html';
+        return;
+      }
+      
+      if (availableCopies <= 0) {
+        messageElement.textContent = 'Désolé, plus de copies disponibles pour ce film.';
+        return;
+      }
+      
+      // Afficher un loader
+      const btn = document.getElementById('btn-louer');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Traitement...';
+      
+      fetch('http://localhost:3000/api/rentals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, film_id: filmId })
+      })
+      .then(response => {
+        if (!response.ok) throw new Error('Erreur lors de la location');
+        return response.json();
+      })
+      .then(data => {
+        alert(data.message);
+        window.location.href = 'mes-films.html';
+      })
+      .catch(error => {
+        console.error('Erreur:', error);
+        messageElement.textContent = error.message || 'Erreur lors de la location';
+        btn.disabled = false;
+        btn.textContent = '🎥 Louer ce film';
+      });
+    }
+  </script>
+</body>
+</html>

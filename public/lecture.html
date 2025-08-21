@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Lecture du Film</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: #000;
+      font-family: 'Segoe UI', sans-serif;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 24px;
+    }
+
+    small {
+      opacity: 0.6;
+      margin-bottom: 20px;
+    }
+
+    iframe, video {
+      width: 80%;
+      max-width: 900px;
+      height: 500px;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+    }
+
+    a {
+      color: #00c6ff;
+      margin-top: 20px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1 id="titreFilm">🎬 Lecture du film</h1>
+  <small>Version simulée</small>
+
+  <!-- Conteneur vidéo (iframe ou video tag selon le lien) -->
+  <div id="lecteur-container"></div>
+
+  <a href="mes-films.html">⬅️ Retour à mes films</a>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const title = params.get('title') || 'Film';
+    const videoURL = params.get('video');
+
+    document.getElementById('titreFilm').textContent = `🎬 Lecture : ${title}`;
+
+    const container = document.getElementById('lecteur-container');
+
+    if (videoURL.includes("youtube.com") || videoURL.includes("youtu.be")) {
+      // 🎞️ Affichage via YouTube
+      const iframe = document.createElement('iframe');
+      iframe.src = videoURL;
+      iframe.allow = "autoplay; encrypted-media";
+      iframe.allowFullscreen = true;
+      container.appendChild(iframe);
+    } else {
+      // 📼 Lien direct .mp4
+      const video = document.createElement('video');
+      video.src = videoURL;
+      video.controls = true;
+      video.autoplay = true;
+      container.appendChild(video);
+    }
+  </script>
+
+</body>
+</html>

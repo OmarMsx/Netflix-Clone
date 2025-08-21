@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mes Films Loués</title>
+  <script src="navbar.js" defer></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .film-card {
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      transition: transform 0.2s ease;
+    }
+
+    .film-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .film-card img {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+    }
+
+    .film-info {
+      padding: 15px;
+    }
+
+    .film-info h3 {
+      margin: 0 0 10px;
+    }
+
+    .film-info p {
+      margin: 5px 0;
+      color: #444;
+    }
+
+    .btn-retourner {
+      background-color: #28a745;
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 5px;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .btn-retourner:hover {
+      background-color: #218838;
+    }
+
+    .lecture-btn {
+      display: inline-block;
+      margin-top: 10px;
+      color: #007bff;
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+
+    .lecture-btn:hover {
+      color: #0056b3;
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      text-align: center;
+      grid-column: 1 / -1;
+      padding: 40px;
+      color: #6c757d;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      vertical-align: text-bottom;
+      border: 0.25em solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spinner-border 0.75s linear infinite;
+    }
+
+    @keyframes spinner-border {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <h1>📁 Mes Films Loués</h1>
+  <p id="compteur-location" style="text-align: center;"></p>
+  <div id="liste-films" class="grid-container">
+    <div class="empty-state">
+      <p>Chargement de vos locations...</p>
+    </div>
+  </div>
+
+  <script>
+    const userId = localStorage.getItem('userId');
+    if (!userId) {
+      alert("Vous devez être connecté pour accéder à cette page.");
+      window.location.href = "login.html";
+    }
+
+    function chargerLocations() {
+      const container = document.getElementById('liste-films');
+      container.innerHTML = '<div class="empty-state"><p>Chargement de vos locations...</p></div>';
+
+      fetch(`http://localhost:3000/api/rentals/user/${userId}`)
+        .then(response => {
+          if (!response.ok) throw new Error('Erreur lors du chargement');
+          return response.json();
+        })
+        .then(rentals => {
+          container.innerHTML = '';
+
+          if (rentals.length === 0) {
+            container.innerHTML = `
+              <div class="empty-state">
+                <p>Vous n'avez aucun film loué actuellement.</p>
+                <a href="films.html" style="color: #007bff;">Parcourir les films disponibles</a>
+              </div>
+            `;
+            document.getElementById('compteur-location').textContent = '';
+            return;
+          }
+
+          document.getElementById('compteur-location').textContent =
+            `🎟️ Vous avez actuellement ${rentals.length} film(s) loué(s).`;
+
+          rentals.forEach(rental => {
+            const div = document.createElement('div');
+            div.className = 'film-card';
+
+            div.innerHTML = `
+              <img src="${rental.imgPath}" alt="${rental.title}">
+              <div class="film-info">
+                <h3>${rental.title}</h3>
+                <p><strong>Date de location:</strong> ${new Date(rental.rental_date).toLocaleDateString()}</p>
+                <p><strong>Status:</strong> ${rental.return_date ? '✅ Retourné le ' + new Date(rental.return_date).toLocaleDateString() : '📦 En cours'}</p>
+                ${!rental.return_date ? `
+                  <button class="btn-retourner" onclick="retournerFilm(${rental.id}, this)">
+                    Retourner
+                  </button>` : ''}
+                ${rental.trailer ? `
+                  <a href="lecture.html?title=${encodeURIComponent(rental.title)}&video=${encodeURIComponent(rental.trailer)}"
+                    target="_blank" class="lecture-btn">🎥 Regarder</a>` : ''}
+              </div>
+            `;
+
+            container.appendChild(div);
+          });
+        })
+        .catch(error => {
+          console.error('Erreur:', error);
+          container.innerHTML = `
+            <div class="empty-state">
+              <p>Erreur lors du chargement de vos locations.</p>
+              <button onclick="location.reload()">Réessayer</button>
+            </div>
+          `;
+        });
+    }
+
+    function retournerFilm(rentalId, btnElement) {
+      if (!confirm('Êtes-vous sûr de vouloir retourner ce film ?')) return;
+
+      // Afficher un indicateur de chargement
+      btnElement.disabled = true;
+      btnElement.innerHTML = '<span class="spinner"></span> Traitement...';
+
+      fetch(`http://localhost:3000/api/rentals/${rentalId}/return`, {
+        method: 'PUT'
+      })
+        .then(response => {
+          if (!response.ok) throw new Error('Erreur lors du retour');
+          return response.json();
+        })
+        .then(data => {
+          alert(data.message);
+          chargerLocations(); // Recharger la liste
+        })
+        .catch(error => {
+          console.error('Erreur:', error);
+          alert(error.message || 'Erreur lors du retour du film');
+          btnElement.disabled = false;
+          btnElement.textContent = 'Retourner';
+        });
+    }
+
+    // Charger les locations au démarrage
+    chargerLocations();
+  </script>
+</body>
+</html>

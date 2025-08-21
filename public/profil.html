@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mon Profil</title>
+  <script src="navbar.js" defer></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f5f5f5;
+      margin: 0;
+      padding: 40px 20px;
+    }
+
+    .content {
+      margin-top: 60px;
+      max-width: 600px;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    p {
+      font-size: 18px;
+      margin: 15px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="content">
+    <h1>👤 Mon Profil</h1>
+    <p><strong>Nom :</strong> <span id="nom"></span></p>
+    <p><strong>Email :</strong> <span id="email"></span></p>
+    <p><strong>Date d’inscription :</strong> <span id="date"></span></p>
+  </div>
+
+  <script>
+    const userId = localStorage.getItem('userId');
+    if (!userId) {
+      alert("Tu dois être connecté.");
+      window.location.href = "login.html";
+    }
+
+    fetch(`http://localhost:3000/api/users/${userId}`)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('nom').textContent = data.name;
+        document.getElementById('email').textContent = data.email;
+        document.getElementById('date').textContent = data.date_inscription;
+      })
+      .catch(err => {
+        console.error("Erreur chargement profil:", err);
+        alert("Impossible de charger le profil.");
+      });
+  </script>
+</body>
+</html>
